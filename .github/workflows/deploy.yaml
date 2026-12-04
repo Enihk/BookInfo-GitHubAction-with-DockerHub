@@ -1,4 +1,4 @@
-name: Build and Push to Docker Hub
+name: Build and Push (Semver) to Docker Hub
 
 on:
   push:
@@ -10,7 +10,6 @@ on:
       - 'src/reviews/**'
 
 jobs:
-  # Detect which services changed since the last commit
   changes:
     runs-on: ubuntu-latest
     outputs:
@@ -32,11 +31,11 @@ jobs:
   build-and-push:
     needs: changes
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
         service: [ productpage, details, ratings, reviews ]
-    # Skip a service if it didn't change
     if: needs.changes.outputs[matrix.service] == 'true'
 
     steps:
@@ -48,14 +47,14 @@ jobs:
       - name: Log in to Docker Hub
         uses: docker/login-action@v3
         with:
-          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          username: zinzinenihk
           password: ${{ secrets.DOCKERHUB_TOKEN }}
 
       - name: Compute next semver
         id: semver
         run: |
           HTTP=$(curl -s -o tags.json -w "%{http_code}" \
-            "https://hub.docker.com/v2/repositories/${{ secrets.DOCKERHUB_USERNAME }}/${{ matrix.service }}/tags?page_size=100")
+            "https://hub.docker.com/v2/repositories/zinzinenihk/bookinfo-${{ matrix.service }}/tags?page_size=100")
           if [ "$HTTP" = "404" ]; then
             VERSION="0.0.1"
           elif [ "$HTTP" = "200" ]; then
@@ -71,7 +70,6 @@ jobs:
             echo "Docker Hub lookup failed (HTTP $HTTP)"; exit 1
           fi
           echo "VERSION=$VERSION" >> "$GITHUB_OUTPUT"
-          echo "Building ${{ secrets.DOCKERHUB_USERNAME }}/${{ matrix.service }}:$VERSION"
 
       - name: Build and push ${{ matrix.service }}
         uses: docker/build-push-action@v6
@@ -80,5 +78,5 @@ jobs:
           file: src/${{ matrix.service }}/Dockerfile
           push: true
           tags: |
-            ${{ secrets.DOCKERHUB_USERNAME }}/${{ matrix.service }}:${{ steps.semver.outputs.VERSION }}
-            ${{ secrets.DOCKERHUB_USERNAME }}/${{ matrix.service }}:latest
+            zinzinenihk/bookinfo-${{ matrix.service }}:${{ steps.semver.outputs.VERSION }}
+            zinzinenihk/bookinfo-${{ matrix.service }}:latest
