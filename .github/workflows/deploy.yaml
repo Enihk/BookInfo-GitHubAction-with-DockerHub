@@ -31,26 +31,51 @@ jobs:
   build-and-push:
     needs: changes
     runs-on: ubuntu-latest
-    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
         service: [ productpage, details, ratings, reviews ]
-    if: needs.changes.outputs[matrix.service] == 'true'
+        # Add a "changed" flag per service via include
+        include:
+          - service: productpage
+            changed: ${{ needs.changes.outputs.productpage }}
+          - service: details
+            changed: ${{ needs.changes.outputs.details }}
+          - service: ratings
+            changed: ${{ needs.changes.outputs.ratings }}
+          - service: reviews
+            changed: ${{ needs.changes.outputs.reviews }}
 
     steps:
+      - name: Check if this service changed
+        id: check
+        run: |
+          if [ "${{ matrix.changed }}" = "true" ]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Skip message
+        if: steps.check.outputs.run != 'true'
+        run: echo "No changes in ${{ matrix.service }}, skipping."
+
       - uses: actions/checkout@v4
+        if: steps.check.outputs.run == 'true'
 
       - name: Set up Docker Buildx
+        if: steps.check.outputs.run == 'true'
         uses: docker/setup-buildx-action@v3
 
       - name: Log in to Docker Hub
+        if: steps.check.outputs.run == 'true'
         uses: docker/login-action@v3
         with:
           username: zinzinenihk
           password: ${{ secrets.DOCKERHUB_TOKEN }}
 
       - name: Compute next semver
+        if: steps.check.outputs.run == 'true'
         id: semver
         run: |
           HTTP=$(curl -s -o tags.json -w "%{http_code}" \
@@ -72,6 +97,7 @@ jobs:
           echo "VERSION=$VERSION" >> "$GITHUB_OUTPUT"
 
       - name: Build and push ${{ matrix.service }}
+        if: steps.check.outputs.run == 'true'
         uses: docker/build-push-action@v6
         with:
           context: src/${{ matrix.service }}
