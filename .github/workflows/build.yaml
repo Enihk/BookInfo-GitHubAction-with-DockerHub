@@ -1,4 +1,4 @@
-name: Build, Compare & Push (Semver)
+name: Build, Compare & Push
 
 on:
   push:
