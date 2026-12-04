@@ -18,22 +18,22 @@ jobs:
           - service: details
             original_dockerfile: src/details/Dockerfile
             original_context: src/details
-            scratch_dockerfile: scratch/details.Dockerfile
+            scratch_dockerfile: scratch-file/details.Dockerfile
             scratch_context: .
           - service: ratings
             original_dockerfile: src/ratings/Dockerfile
             original_context: src/ratings
-            scratch_dockerfile: scratch/ratings.Dockerfile
+            scratch_dockerfile: scratch-file/ratings.Dockerfile
             scratch_context: .
           - service: reviews
             original_dockerfile: src/reviews/Dockerfile
             original_context: src/reviews
-            scratch_dockerfile: scratch/reviews.Dockerfile
+            scratch_dockerfile: scratch-file/reviews.Dockerfile
             scratch_context: .
           - service: productpage
             original_dockerfile: src/productpage/Dockerfile
             original_context: src/productpage
-            scratch_dockerfile: scratch/productpage.Dockerfile
+            scratch_dockerfile: scratch-file/productpage.Dockerfile
             scratch_context: .
 
     steps:
